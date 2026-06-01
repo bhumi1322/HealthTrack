@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block title %}Health Log - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1>Health Log</h1>
+        <p class="text-muted">Record and track your health metrics</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Add Health Log</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('health_log') }}">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.log_type.label(class="form-label") }}
+                        {% if form.log_type.errors %}
+                            {{ form.log_type(class="form-select is-invalid") }}
+                            <div class="invalid-feedback">
+                                {% for error in form.log_type.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ form.log_type(class="form-select") }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            {{ form.log_value.label(class="form-label") }}
+                            {% if form.log_value.errors %}
+                                {{ form.log_value(class="form-control is-invalid") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.log_value.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.log_value(class="form-control") }}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.log_unit.label(class="form-label") }}
+                            {% if form.log_unit.errors %}
+                                {{ form.log_unit(class="form-control is-invalid") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.log_unit.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.log_unit(class="form-control") }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {% if form.notes.errors %}
+                            {{ form.notes(class="form-control is-invalid", rows=3) }}
+                            <div class="invalid-feedback">
+                                {% for error in form.notes.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ form.notes(class="form-control", rows=3) }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Health Data Visualization</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="logTypeSelect" class="form-label">Select metric to visualize:</label>
+                    <select class="form-select" id="logTypeSelect">
+                        <option value="">-- Select a metric --</option>
+                        <option value="temperature">Temperature</option>
+                        <option value="blood_pressure">Blood Pressure</option>
+                        <option value="heart_rate">Heart Rate</option>
+                        <option value="weight">Weight</option>
+                        <option value="glucose">Glucose Level</option>
+                        <option value="oxygen">Oxygen Level</option>
+                    </select>
+                </div>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="healthChart"></canvas>
+                </div>
+                <div id="noDataMessage" class="text-center py-5 d-none">
+                    <i class="fas fa-chart-line text-muted mb-3" style="font-size: 3rem;"></i>
+                    <h5 class="text-muted">No data available for this metric</h5>
+                    <p class="text-muted">Log some data points to see them visualized here</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Health Logs</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if logs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Value</th>
+                                    <th>Unit</th>
+                                    <th>Notes</th>
+                                    <th>Date & Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr>
+                                    <td>{{ log.log_type|title }}</td>
+                                    <td>{{ log.log_value }}</td>
+                                    <td>{{ log.log_unit }}</td>
+                                    <td>{{ log.notes|truncate(30) if log.notes else 'N/A' }}</td>
+                                    <td>{{ log.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-clipboard-list text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No health logs yet</h5>
+                        <p class="text-muted">Start tracking your health data by adding a log</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('healthChart').getContext('2d');
+        let healthChart = null;
+        
+        // Handle metric selection change
+        document.getElementById('logTypeSelect').addEventListener('change', function() {
+            const selectedType = this.value;
+            
+            if (!selectedType) {
+                document.getElementById('noDataMessage').classList.remove('d-none');
+                document.querySelector('.chart-container').classList.add('d-none');
+                return;
+            }
+            
+            // Fetch data for the selected metric
+            fetch(`/get_health_data/${selectedType}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.values.length === 0) {
+                        document.getElementById('noDataMessage').classList.remove('d-none');
+                        document.querySelector('.chart-container').classList.add('d-none');
+                        return;
+                    }
+                    
+                    document.getElementById('noDataMessage').classList.add('d-none');
+                    document.querySelector('.chart-container').classList.remove('d-none');
+                    
+                    // Destroy existing chart if it exists
+                    if (healthChart) {
+                        healthChart.destroy();
+                    }
+                    
+                    // Create new chart
+                    healthChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.labels,
+                            datasets: [{
+                                label: `${selectedType.replace('_', ' ').toUpperCase()} (${data.unit})`,
+                                data: data.values,
+                                borderColor: '#0d6efd',
+                                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.1,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: false
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                },
+                                tooltip: {
+                                    mode: 'index',
+                                    intersect: false
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching health data:', error);
+                    document.getElementById('noDataMessage').classList.remove('d-none');
+                    document.querySelector('.chart-container').classList.add('d-none');
+                });
+        });
+        
+        // Helper to suggest units based on log type
+        document.getElementById('log_type').addEventListener('change', function() {
+            const unitField = document.getElementById('log_unit');
+            const selectedType = this.value;
+            
+            // Only set if the field is empty
+            if (!unitField.value) {
+                switch (selectedType) {
+                    case 'temperature':
+                        unitField.value = '°C';
+                        break;
+                    case 'blood_pressure':
+                        unitField.value = 'mmHg';
+                        break;
+                    case 'heart_rate':
+                        unitField.value = 'bpm';
+                        break;
+                    case 'weight':
+                        unitField.value = 'kg';
+                        break;
+                    case 'glucose':
+                        unitField.value = 'mg/dL';
+                        break;
+                    case 'oxygen':
+                        unitField.value = '%';
+                        break;
+                    default:
+                        unitField.value = '';
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

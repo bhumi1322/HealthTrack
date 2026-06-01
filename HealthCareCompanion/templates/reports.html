@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1>Health Reports</h1>
+        <p class="text-muted">Generate and view detailed reports about your health and activities</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-file-medical me-2"></i>Generate New Report</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('reports') }}">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.report_type.label(class="form-label") }}
+                        {% if form.report_type.errors %}
+                            {{ form.report_type(class="form-select is-invalid") }}
+                            <div class="invalid-feedback">
+                                {% for error in form.report_type.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ form.report_type(class="form-select") }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.start_date.label(class="form-label") }}
+                            {% if form.start_date.errors %}
+                                {{ form.start_date(class="form-control is-invalid", type="date") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.start_date.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.start_date(class="form-control", type="date") }}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.end_date.label(class="form-label") }}
+                            {% if form.end_date.errors %}
+                                {{ form.end_date(class="form-control is-invalid", type="date") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.end_date.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.end_date(class="form-control", type="date") }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>About Reports</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6><i class="fas fa-chart-pie text-success me-2"></i>Report Types:</h6>
+                    <ul class="small">
+                        <li><strong>Health Summary:</strong> Overview of all your health metrics and trends</li>
+                        <li><strong>Activity Summary:</strong> Analysis of your activity patterns and durations</li>
+                        <li><strong>Medication Report:</strong> Detailed log of medication intake</li>
+                        <li><strong>Comprehensive Report:</strong> Complete analysis of health, activities, and medications</li>
+                    </ul>
+                </div>
+                <div>
+                    <h6><i class="fas fa-lightbulb text-warning me-2"></i>Tips:</h6>
+                    <ul class="small">
+                        <li>For accurate trends, select at least a 7-day period</li>
+                        <li>Monthly reports provide great insights into longer-term patterns</li>
+                        <li>Compare reports from different time periods to track progress</li>
+                        <li>Generated reports are saved for future reference</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Your Reports</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if reports %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Period</th>
+                                    <th>Generated On</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in reports %}
+                                <tr>
+                                    <td>{{ report.title }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if report.report_type == 'health' %}bg-info
+                                            {% elif report.report_type == 'activity' %}bg-success
+                                            {% elif report.report_type == 'medication' %}bg-warning text-dark
+                                            {% else %}bg-primary{% endif %}">
+                                            {{ report.report_type|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ report.start_date.strftime('%b %d') }} - {{ report.end_date.strftime('%b %d, %Y') }}</td>
+                                    <td>{{ report.created_at.strftime('%b %d, %Y') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('view_report', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-file-alt text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No reports generated yet</h5>
+                        <p class="text-muted">Use the form to generate your first health report</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default date range for the report (last 7 days)
+        const today = new Date();
+        const lastWeek = new Date();
+        lastWeek.setDate(today.getDate() - 7);
+        
+        const endDateField = document.getElementById('end_date');
+        const startDateField = document.getElementById('start_date');
+        
+        if (!endDateField.value) {
+            endDateField.value = today.toISOString().split('T')[0];
+        }
+        
+        if (!startDateField.value) {
+            startDateField.value = lastWeek.toISOString().split('T')[0];
+        }
+        
+        // Form validation for date range
+        const reportForm = document.querySelector('form');
+        reportForm.addEventListener('submit', function(e) {
+            const startDate = new Date(startDateField.value);
+            const endDate = new Date(endDateField.value);
+            
+            if (endDate < startDate) {
+                e.preventDefault();
+                alert('End date cannot be before start date.');
+                return false;
+            }
+            
+            if ((endDate - startDate) / (1000 * 60 * 60 * 24) > 90) {
+                e.preventDefault();
+                alert('Date range cannot exceed 90 days for optimal report generation.');
+                return false;
+            }
+            
+            return true;
+        });
+    });
+</script>
+{% endblock %}

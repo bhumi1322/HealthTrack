@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Log - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1>Activity Log</h1>
+        <p class="text-muted">Record and track your daily activities</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Add Activity Log</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('activity_log') }}">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.activity_type.label(class="form-label") }}
+                        {% if form.activity_type.errors %}
+                            {{ form.activity_type(class="form-select is-invalid") }}
+                            <div class="invalid-feedback">
+                                {% for error in form.activity_type.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ form.activity_type(class="form-select") }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.start_time.label(class="form-label") }}
+                            {% if form.start_time.errors %}
+                                {{ form.start_time(class="form-control is-invalid", type="time") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.start_time.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.start_time(class="form-control", type="time") }}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.end_time.label(class="form-label") }}
+                            {% if form.end_time.errors %}
+                                {{ form.end_time(class="form-control is-invalid", type="time") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.end_time.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.end_time(class="form-control", type="time") }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.duration.label(class="form-label") }}
+                            {% if form.duration.errors %}
+                                {{ form.duration(class="form-control is-invalid") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.duration.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.duration(class="form-control") }}
+                            {% endif %}
+                            <div class="form-text">Enter manually or we'll calculate from start/end time</div>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.intensity.label(class="form-label") }}
+                            {% if form.intensity.errors %}
+                                {{ form.intensity(class="form-select is-invalid") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.intensity.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.intensity(class="form-select") }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {% if form.notes.errors %}
+                            {{ form.notes(class="form-control is-invalid", rows=3) }}
+                            <div class="invalid-feedback">
+                                {% for error in form.notes.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ form.notes(class="form-control", rows=3) }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Activity Data Visualization</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="activityTypeSelect" class="form-label">Select activity to visualize:</label>
+                    <select class="form-select" id="activityTypeSelect">
+                        <option value="">-- Select an activity --</option>
+                        <option value="sleep">Sleep</option>
+                        <option value="feeding">Feeding/Meal</option>
+                        <option value="exercise">Exercise</option>
+                        <option value="social">Social Activity</option>
+                        <option value="cognitive">Cognitive Activity</option>
+                    </select>
+                </div>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="activityChart"></canvas>
+                </div>
+                <div id="noDataMessage" class="text-center py-5 d-none">
+                    <i class="fas fa-chart-bar text-muted mb-3" style="font-size: 3rem;"></i>
+                    <h5 class="text-muted">No data available for this activity</h5>
+                    <p class="text-muted">Log some activities to see them visualized here</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activity Logs</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if logs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Activity</th>
+                                    <th>Duration</th>
+                                    <th>Intensity</th>
+                                    <th>Notes</th>
+                                    <th>Date & Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr>
+                                    <td>{{ log.activity_type|title }}</td>
+                                    <td>{{ log.duration }} minutes</td>
+                                    <td>{{ log.intensity|title if log.intensity else 'N/A' }}</td>
+                                    <td>{{ log.notes|truncate(30) if log.notes else 'N/A' }}</td>
+                                    <td>{{ log.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-clipboard-list text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No activity logs yet</h5>
+                        <p class="text-muted">Start tracking your activities by adding a log</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('activityChart').getContext('2d');
+        let activityChart = null;
+        
+        // Handle activity selection change
+        document.getElementById('activityTypeSelect').addEventListener('change', function() {
+            const selectedType = this.value;
+            
+            if (!selectedType) {
+                document.getElementById('noDataMessage').classList.remove('d-none');
+                document.querySelector('.chart-container').classList.add('d-none');
+                return;
+            }
+            
+            // Fetch data for the selected activity
+            fetch(`/get_activity_data/${selectedType}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.values.length === 0) {
+                        document.getElementById('noDataMessage').classList.remove('d-none');
+                        document.querySelector('.chart-container').classList.add('d-none');
+                        return;
+                    }
+                    
+                    document.getElementById('noDataMessage').classList.add('d-none');
+                    document.querySelector('.chart-container').classList.remove('d-none');
+                    
+                    // Destroy existing chart if it exists
+                    if (activityChart) {
+                        activityChart.destroy();
+                    }
+                    
+                    // Create new chart
+                    activityChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: data.labels,
+                            datasets: [{
+                                label: `${selectedType.replace('_', ' ').toUpperCase()} (${data.unit})`,
+                                data: data.values,
+                                backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                                borderColor: '#0d6efd',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Duration (minutes)'
+                                    }
+                                },
+                                x: {
+                                    title: {
+                                        display: true,
+                                        text: 'Date'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                },
+                                tooltip: {
+                                    mode: 'index',
+                                    intersect: false
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching activity data:', error);
+                    document.getElementById('noDataMessage').classList.remove('d-none');
+                    document.querySelector('.chart-container').classList.add('d-none');
+                });
+        });
+        
+        // Auto-calculate duration from start and end time
+        const startTimeField = document.getElementById('start_time');
+        const endTimeField = document.getElementById('end_time');
+        const durationField = document.getElementById('duration');
+        
+        function calculateDuration() {
+            if (startTimeField.value && endTimeField.value) {
+                const start = new Date(`2000-01-01T${startTimeField.value}`);
+                let end = new Date(`2000-01-01T${endTimeField.value}`);
+                
+                // Handle case where end time is on the next day
+                if (end < start) {
+                    end = new Date(`2000-01-02T${endTimeField.value}`);
+                }
+                
+                const diffMs = end - start;
+                const diffMins = Math.round(diffMs / 60000);
+                
+                if (diffMins > 0) {
+                    durationField.value = diffMins;
+                }
+            }
+        }
+        
+        startTimeField.addEventListener('change', calculateDuration);
+        endTimeField.addEventListener('change', calculateDuration);
+        
+        // Show/hide intensity field based on activity type
+        document.getElementById('activity_type').addEventListener('change', function() {
+            const intensityGroup = document.getElementById('intensity').closest('.col-md-6');
+            
+            if (this.value === 'exercise' || this.value === 'cognitive') {
+                intensityGroup.style.display = 'block';
+            } else {
+                intensityGroup.style.display = 'none';
+                document.getElementById('intensity').value = '';
+            }
+        });
+        
+        // Trigger the change event to set initial state
+        document.getElementById('activity_type').dispatchEvent(new Event('change'));
+    });
+</script>
+{% endblock %}

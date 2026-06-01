@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1 class="mb-0">Dashboard</h1>
+        <p class="text-muted">Welcome, {{ current_user.get_full_name() }}</p>
+    </div>
+    <div class="col-auto">
+        <span class="badge bg-primary fs-6">
+            {% if current_user.user_type == 'infant' %}
+                Infant
+            {% elif current_user.user_type == 'senior' %}
+                Senior
+            {% else %}
+                Caregiver
+            {% endif %}
+        </span>
+    </div>
+</div>
+
+<!-- Quick Actions Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('health_log') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-heartbeat fs-1 text-primary mb-3"></i>
+                    <h5 class="card-title">Add Health Log</h5>
+                    <p class="card-text small">Record your vitals, medications, and other health metrics</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('activity_log') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-running fs-1 text-primary mb-3"></i>
+                    <h5 class="card-title">Log Activity</h5>
+                    <p class="card-text small">Record sleep, food intake, exercise, and more</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('reminders') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-bell fs-1 text-primary mb-3"></i>
+                    <h5 class="card-title">Manage Reminders</h5>
+                    <p class="card-text small">Set reminders for medications, appointments, and more</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('reports') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-medical-alt fs-1 text-primary mb-3"></i>
+                    <h5 class="card-title">View Reports</h5>
+                    <p class="card-text small">Generate and view detailed health reports and insights</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Health Metrics Chart -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Health Metrics Overview</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="healthMetricsChart" height="300"></canvas>
+                <div id="no-health-data" class="text-center py-5 d-none">
+                    <i class="fas fa-chart-line text-muted mb-3" style="font-size: 3rem;"></i>
+                    <h5 class="text-muted">No health data available</h5>
+                    <p class="text-muted">Start logging your health metrics to see them here</p>
+                    <a href="{{ url_for('health_log') }}" class="btn btn-primary btn-sm">Add Health Log</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Reminders -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Upcoming Reminders</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if reminders %}
+                    <ul class="list-group list-group-flush">
+                        {% for reminder in reminders %}
+                            <li class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ reminder.title }}</h6>
+                                    <small class="text-muted">{{ reminder.scheduled_time.strftime('%b %d, %H:%M') }}</small>
+                                </div>
+                                <p class="mb-1 small">{{ reminder.description or 'No description' }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-tag me-1"></i>{{ reminder.reminder_type }}
+                                </small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-bell-slash text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No upcoming reminders</h5>
+                        <p class="text-muted">Add reminders to stay on track</p>
+                        <a href="{{ url_for('reminders') }}" class="btn btn-primary btn-sm">Add Reminder</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer text-center">
+                <a href="{{ url_for('reminders') }}" class="btn btn-sm btn-outline-primary">View All Reminders</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Activity Logs -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Recent Activities</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if activity_logs %}
+                    <ul class="list-group list-group-flush">
+                        {% for log in activity_logs %}
+                            <li class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ log.activity_type|title }}</h6>
+                                    <small class="text-muted">{{ log.created_at.strftime('%b %d, %H:%M') }}</small>
+                                </div>
+                                {% if log.duration %}
+                                    <p class="mb-1 small">Duration: {{ log.duration }} minutes</p>
+                                {% endif %}
+                                {% if log.notes %}
+                                    <p class="mb-1 small">{{ log.notes }}</p>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-running text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No activity logs</h5>
+                        <p class="text-muted">Track your daily activities to see them here</p>
+                        <a href="{{ url_for('activity_log') }}" class="btn btn-primary btn-sm">Log Activity</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer text-center">
+                <a href="{{ url_for('activity_log') }}" class="btn btn-sm btn-outline-primary">View All Activities</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Health Logs -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Recent Health Logs</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if health_logs %}
+                    <ul class="list-group list-group-flush">
+                        {% for log in health_logs %}
+                            <li class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ log.log_type|title }}</h6>
+                                    <small class="text-muted">{{ log.created_at.strftime('%b %d, %H:%M') }}</small>
+                                </div>
+                                <p class="mb-1 small">
+                                    {{ log.log_value }} {% if log.log_unit %}{{ log.log_unit }}{% endif %}
+                                </p>
+                                {% if log.notes %}
+                                    <p class="mb-1 small">{{ log.notes }}</p>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-heartbeat text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">No health logs</h5>
+                        <p class="text-muted">Track your health metrics to see them here</p>
+                        <a href="{{ url_for('health_log') }}" class="btn btn-primary btn-sm">Add Health Log</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer text-center">
+                <a href="{{ url_for('health_log') }}" class="btn btn-sm btn-outline-primary">View All Health Logs</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if current_user.user_type == 'caregiver' and dependents %}
+<div class="row mt-2">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Your Dependents</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for dependent in dependents %}
+                        <a href="{{ url_for('caregiver_dashboard') }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ dependent.get_full_name() }}</h6>
+                                <span class="badge bg-info text-dark">{{ dependent.user_type }}</span>
+                            </div>
+                            <p class="mb-1 small">
+                                <i class="fas fa-birthday-cake me-1"></i>Age: 
+                                {{ ((now() - dependent.date_of_birth).days // 365) if dependent.date_of_birth else 'Unknown' }}
+                            </p>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer text-center">
+                <a href="{{ url_for('caregiver_dashboard') }}" class="btn btn-sm btn-outline-primary">Go to Caregiver Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if there's health data
+        {% if health_logs %}
+            // Get chart canvas
+            const ctx = document.getElementById('healthMetricsChart').getContext('2d');
+            
+            // Get health log types
+            const healthLogTypes = [
+                {% for log in health_logs %}
+                    {% if loop.first or loop.index0 < 2 %}
+                        '{{ log.log_type }}',
+                    {% endif %}
+                {% endfor %}
+            ];
+            
+            // Load the first health log type data
+            if (healthLogTypes.length > 0) {
+                loadHealthData(healthLogTypes[0]);
+            }
+            
+            function loadHealthData(logType) {
+                fetch('/get_health_data/' + logType)
+                    .then(response => response.json())
+                    .then(data => {
+                        createHealthChart(ctx, logType, data.labels, data.values, data.unit);
+                    });
+            }
+        {% else %}
+            document.getElementById('healthMetricsChart').classList.add('d-none');
+            document.getElementById('no-health-data').classList.remove('d-none');
+        {% endif %}
+    });
+</script>
+{% endblock %}

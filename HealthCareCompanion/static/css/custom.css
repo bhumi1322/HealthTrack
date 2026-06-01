@@ -1,0 +1,255 @@
+/* HealthTrack Custom CSS */
+
+/* General Styling */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+footer {
+    margin-top: auto;
+}
+
+/* Card Hover Effects */
+.hover-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Badge Styling */
+.badge {
+    font-weight: 500;
+}
+
+/* Table Styling */
+.table-responsive {
+    overflow-x: auto;
+}
+
+/* Form Styling */
+.form-control:focus, .form-select:focus {
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Chart Container */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/* Calendar Day Cell Styling */
+.day-cell {
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    margin: 0 auto;
+    border-radius: 50%;
+}
+
+.day-cell.today {
+    background-color: var(--bs-primary);
+    color: white;
+}
+
+.day-cell.has-reminder {
+    border: 2px solid var(--bs-warning);
+}
+
+/* Report Styling */
+.report-json-content {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+pre#jsonReport {
+    white-space: pre-wrap;
+}
+
+/* Print Styling */
+@media print {
+    nav, footer, #reportActions, .btn, .card-header {
+        display: none !important;
+    }
+    
+    body, .card {
+        background: white !important;
+        color: black !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .container {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    
+    #reportContent {
+        padding: 0 !important;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+        color: black !important;
+    }
+}
+
+/* Activity Type Icons */
+.activity-icon {
+    font-size: 1.25rem;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+}
+
+/* Notification Badge */
+.notification-badge {
+    position: relative;
+}
+
+.notification-badge .badge {
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    font-size: 0.6rem;
+    padding: 0.25em 0.4em;
+}
+
+/* Dashboard Metrics */
+.metric-card {
+    border-left: 4px solid var(--bs-primary);
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.metric-title {
+    font-size: 0.875rem;
+    color: var(--bs-secondary);
+}
+
+/* Reminder Priority Colors */
+.reminder-low {
+    border-left: 4px solid var(--bs-info);
+}
+
+.reminder-medium {
+    border-left: 4px solid var(--bs-warning);
+}
+
+.reminder-high {
+    border-left: 4px solid var(--bs-danger);
+}
+
+/* Activity & Health Log Cards */
+.log-card {
+    transition: background-color 0.3s ease;
+}
+
+.log-card:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+/* Dependent Tabs */
+#dependentTabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 5px;
+}
+
+#dependentTabs .nav-link {
+    white-space: nowrap;
+}
+
+/* Insights Cards */
+#generatedInsights .card {
+    transition: transform 0.2s ease;
+}
+
+#generatedInsights .card:hover {
+    transform: translateX(5px);
+}
+
+/* SweetAlert Customizations */
+.swal2-popup {
+    border-radius: 0.5rem !important;
+}
+
+.swal2-title {
+    font-size: 1.5rem !important;
+}
+
+/* Animations */
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.animate-pulse {
+    animation: pulse 2s infinite;
+}
+
+/* Recommendations Styling */
+.recommendation-sections {
+    margin-top: 1.5rem;
+}
+
+.recommendation-section {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.recommendation-section:last-child {
+    border-bottom: none;
+}
+
+.recommendation-content h4 {
+    color: var(--bs-primary);
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.recommendation-content h5 {
+    color: var(--bs-secondary);
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.recommendation-content ul, 
+.recommendation-content ol {
+    padding-left: 1.5rem;
+}
+
+.recommendation-content li {
+    margin-bottom: 0.5rem;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: rgba(13, 110, 253, 0.1);
+    color: var(--bs-primary);
+}
+
+@media print {
+    .recommendation-section {
+        page-break-inside: avoid;
+    }
+}

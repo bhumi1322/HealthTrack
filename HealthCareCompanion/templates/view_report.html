@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+
+{% block title %}Report: {{ report.title }} - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1>{{ report.title }}</h1>
+        <p class="text-muted">Generated on {{ report.created_at.strftime('%b %d, %Y at %H:%M') }}</p>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('reports') }}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Reports
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Report Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <tbody>
+                        <tr>
+                            <th>Report Type:</th>
+                            <td>
+                                <span class="badge 
+                                    {% if report.report_type == 'health' %}bg-info
+                                    {% elif report.report_type == 'activity' %}bg-success
+                                    {% elif report.report_type == 'medication' %}bg-warning text-dark
+                                    {% else %}bg-primary{% endif %}">
+                                    {{ report.report_type|title }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Period:</th>
+                            <td>{{ report.start_date.strftime('%b %d, %Y') }} to {{ report.end_date.strftime('%b %d, %Y') }}</td>
+                        </tr>
+                        <tr>
+                            <th>Duration:</th>
+                            <td>{{ (report.end_date - report.start_date).days + 1 }} days</td>
+                        </tr>
+                        <tr>
+                            <th>Generated For:</th>
+                            <td>{{ current_user.get_full_name() }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div id="reportActions" class="d-grid gap-2 mt-3">
+                    <button class="btn btn-outline-primary" id="printReport">
+                        <i class="fas fa-print me-2"></i>Print Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Report Content</h5>
+            </div>
+            <div class="card-body">
+                <div id="reportContent">
+                    {% set report_data = report.content|tojson|safe %}
+                    <div id="reportVisuals" class="mb-4">
+                        {% if 'health' in report.report_type or 'comprehensive' in report.report_type %}
+                            <h4 class="border-bottom pb-2 mb-3">Health Metrics</h4>
+                            <div class="mb-4" id="healthMetricsChartContainer">
+                                <canvas id="healthMetricsChart" height="250"></canvas>
+                            </div>
+                        {% endif %}
+                        
+                        {% if 'activity' in report.report_type or 'comprehensive' in report.report_type %}
+                            <h4 class="border-bottom pb-2 mb-3">Activity Summary</h4>
+                            <div class="mb-4" id="activitySummaryChartContainer">
+                                <canvas id="activitySummaryChart" height="250"></canvas>
+                            </div>
+                        {% endif %}
+                        
+                        {% if 'medication' in report.report_type or 'comprehensive' in report.report_type %}
+                            <h4 class="border-bottom pb-2 mb-3">Medication Adherence</h4>
+                            <div class="mb-4" id="medicationChartContainer">
+                                <canvas id="medicationChart" height="250"></canvas>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <h4 class="border-bottom pb-2 mb-3">Detailed Report Data</h4>
+                    <div class="report-json-content">
+                        <pre id="jsonReport" class="bg-dark text-light p-3 rounded">{{ report.content }}</pre>
+                    </div>
+                    
+                    <h4 class="border-bottom pb-2 mb-3 mt-4">Insights & Recommendations</h4>
+                    <div id="insightsContainer">
+                        <div class="alert alert-info">
+                            <h5><i class="fas fa-lightbulb me-2"></i>Personalized Insights</h5>
+                            <p class="mb-0">Based on your data, we've generated the following insights and recommendations:</p>
+                        </div>
+                        
+                        <div id="generatedInsights">
+                            <!-- This would be populated with data-driven insights -->
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-chart-line me-2 text-primary"></i>Data Patterns</h6>
+                                    <p class="card-text small">Review the charts above to see patterns in your health and activity data over the selected time period.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-calendar-check me-2 text-success"></i>Regular Monitoring</h6>
+                                    <p class="card-text small">Continue monitoring your health metrics regularly to establish a baseline for future comparison.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-share-alt me-2 text-info"></i>Share With Caregivers</h6>
+                                    <p class="card-text small">Consider sharing this report with your healthcare providers or caregivers for professional assessment.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const reportData = {{ report.content|tojson|safe }};
+        
+        // Print report functionality
+        document.getElementById('printReport').addEventListener('click', function() {
+            window.print();
+        });
+        
+        // Function to create charts based on report data
+        function createReportCharts() {
+            try {
+                const parsedData = typeof reportData === 'string' ? JSON.parse(reportData) : reportData;
+                
+                // Health Metrics Chart
+                if (parsedData.data && parsedData.data.health && document.getElementById('healthMetricsChart')) {
+                    const healthData = parsedData.data.health;
+                    const healthStats = parsedData.data.health_stats || {};
+                    const metrics = Object.keys(healthData);
+                    
+                    if (metrics.length > 0) {
+                        // Select the first metric that has numeric values
+                        let selectedMetric = null;
+                        for (const metric of metrics) {
+                            if (healthStats[metric]) {
+                                selectedMetric = metric;
+                                break;
+                            }
+                        }
+                        
+                        if (selectedMetric) {
+                            const metricData = healthData[selectedMetric];
+                            const labels = metricData.map(item => new Date(item.date).toLocaleDateString());
+                            const values = metricData.map(item => parseFloat(item.value) || 0);
+                            
+                            const ctx = document.getElementById('healthMetricsChart').getContext('2d');
+                            new Chart(ctx, {
+                                type: 'line',
+                                data: {
+                                    labels: labels,
+                                    datasets: [{
+                                        label: `${selectedMetric.replace('_', ' ').toUpperCase()} ${metricData[0].unit ? `(${metricData[0].unit})` : ''}`,
+                                        data: values,
+                                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                                        borderColor: '#0d6efd',
+                                        borderWidth: 2,
+                                        tension: 0.1,
+                                        fill: true
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            position: 'top',
+                                        },
+                                        title: {
+                                            display: true,
+                                            text: 'Health Metrics Trend'
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Activity Summary Chart
+                if (parsedData.data && parsedData.data.activity_stats && document.getElementById('activitySummaryChart')) {
+                    const activityStats = parsedData.data.activity_stats;
+                    const activities = Object.keys(activityStats);
+                    
+                    if (activities.length > 0) {
+                        const labels = activities.map(a => a.replace('_', ' ').toUpperCase());
+                        const durations = activities.map(a => activityStats[a].total_duration || 0);
+                        
+                        const ctx = document.getElementById('activitySummaryChart').getContext('2d');
+                        new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: 'Total Duration (minutes)',
+                                    data: durations,
+                                    backgroundColor: [
+                                        'rgba(54, 162, 235, 0.7)',
+                                        'rgba(75, 192, 192, 0.7)',
+                                        'rgba(255, 159, 64, 0.7)',
+                                        'rgba(153, 102, 255, 0.7)',
+                                        'rgba(255, 99, 132, 0.7)'
+                                    ],
+                                    borderColor: [
+                                        'rgb(54, 162, 235)',
+                                        'rgb(75, 192, 192)',
+                                        'rgb(255, 159, 64)',
+                                        'rgb(153, 102, 255)',
+                                        'rgb(255, 99, 132)'
+                                    ],
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        title: {
+                                            display: true,
+                                            text: 'Minutes'
+                                        }
+                                    }
+                                },
+                                plugins: {
+                                    legend: {
+                                        position: 'top',
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Activity Summary'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+                
+                // Medication Chart
+                if (parsedData.data && parsedData.data.medication && document.getElementById('medicationChart')) {
+                    const medicationData = parsedData.data.medication;
+                    
+                    if (medicationData.length > 0) {
+                        // Group by date to count medications per day
+                        const medicationsByDate = {};
+                        
+                        medicationData.forEach(med => {
+                            const date = new Date(med.date).toLocaleDateString();
+                            if (!medicationsByDate[date]) {
+                                medicationsByDate[date] = 0;
+                            }
+                            medicationsByDate[date]++;
+                        });
+                        
+                        const dates = Object.keys(medicationsByDate);
+                        const counts = dates.map(date => medicationsByDate[date]);
+                        
+                        const ctx = document.getElementById('medicationChart').getContext('2d');
+                        new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: dates,
+                                datasets: [{
+                                    label: 'Medication Doses',
+                                    data: counts,
+                                    backgroundColor: 'rgba(255, 193, 7, 0.2)',
+                                    borderColor: 'rgb(255, 193, 7)',
+                                    borderWidth: 2,
+                                    tension: 0.1,
+                                    fill: true
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            precision: 0
+                                        }
+                                    }
+                                },
+                                plugins: {
+                                    legend: {
+                                        position: 'top',
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Medication Tracking'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error creating report charts:', error);
+            }
+        }
+        
+        // Create charts
+        createReportCharts();
+    });
+</script>
+{% endblock %}

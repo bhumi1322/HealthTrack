@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ recommendation.title }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('recommendations') }}">Recommendations</a></li>
+                <li class="breadcrumb-item active" aria-current="page">View Recommendation</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-10 offset-lg-1">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">{{ recommendation.title }}</h3>
+                    <span class="badge bg-light text-dark">{{ recommendation.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-primary">{{ recommendation.recommendation_type | title }}</span>
+                        <span class="badge bg-secondary">Goal: {{ recommendation.health_goal | replace('_', ' ') | title }}</span>
+                        <span class="badge bg-info text-dark">Timeframe: {{ recommendation.data_timeframe | replace('_', ' ') | title }}</span>
+                    </div>
+                    
+                    {% if recommendation.special_considerations %}
+                    <div class="alert alert-info">
+                        <strong>Special Considerations:</strong> {{ recommendation.special_considerations }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="recommendation-content">
+                    {{ recommendation.content | safe }}
+                </div>
+                
+                <div class="mt-4 text-end">
+                    <button class="btn btn-outline-secondary me-2" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i> Print
+                    </button>
+                    <a href="{{ url_for('recommendations') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Recommendations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        nav, footer, .breadcrumb, .btn {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .card-header {
+            background-color: #f8f9fa !important;
+            color: #000 !important;
+        }
+        .recommendation-section {
+            page-break-inside: avoid;
+        }
+    }
+    
+    .recommendation-section {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .recommendation-section:last-child {
+        border-bottom: none;
+    }
+    
+    .recommendation-content h4 {
+        color: #4a6da7;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .recommendation-content h5 {
+        color: #6c757d;
+        font-weight: 600;
+        margin-top: 1.25rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .recommendation-content ul, 
+    .recommendation-content ol {
+        padding-left: 1.5rem;
+    }
+    
+    .recommendation-content li {
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}

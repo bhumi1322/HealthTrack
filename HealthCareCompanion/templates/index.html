@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Welcome to HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center mt-5">
+    <div class="col-md-10 text-center">
+        <h1 class="display-4 mb-4">Welcome to HealthTrack</h1>
+        <p class="lead mb-5">A comprehensive health tracking platform for infants and seniors, 
+            providing real-time notifications, personalized insights, and caregiver management features.</p>
+    </div>
+</div>
+
+<div class="row mt-4 mb-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fs-1 text-primary mb-3"></i>
+                <h3 class="card-title">Track Health Metrics</h3>
+                <p class="card-text">Record and monitor vital signs, medications, and other health metrics over time to identify trends and patterns.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-bell fs-1 text-primary mb-3"></i>
+                <h3 class="card-title">Timely Reminders</h3>
+                <p class="card-text">Set reminders for medications, appointments, and daily activities to ensure nothing is forgotten.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-users fs-1 text-primary mb-3"></i>
+                <h3 class="card-title">Caregiver Management</h3>
+                <p class="card-text">Caregivers can monitor multiple dependents, receive notifications, and generate detailed reports.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center my-5">
+    <div class="col-md-10">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h3>Start Tracking Health Data Today</h3>
+                        <p>Create an account to begin logging health data, setting reminders, and generating personalized insights for yourself or your loved ones.</p>
+                        <div class="d-flex gap-3 mt-4">
+                            <a href="{{ url_for('register') }}" class="btn btn-primary">Register Now</a>
+                            <a href="{{ url_for('login') }}" class="btn btn-outline-secondary">Login</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <i class="fas fa-heartbeat text-danger" style="font-size: 8rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <h2 class="text-center mb-4">Key Features</h2>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-chart-bar text-primary me-2"></i>Data Visualization</h5>
+                <p class="card-text">View your health data in easy-to-understand charts and graphs, making it simple to track progress and identify trends.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-file-medical-alt text-primary me-2"></i>Detailed Reports</h5>
+                <p class="card-text">Generate comprehensive reports with valuable insights into health trends, patterns, and areas for improvement.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-mobile-alt text-primary me-2"></i>Responsive Design</h5>
+                <p class="card-text">Access your health data from any device - desktop, tablet, or mobile phone - with our responsive web design.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-shield-alt text-primary me-2"></i>Secure & Private</h5>
+                <p class="card-text">Your health data is securely stored and protected with industry-standard security measures.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

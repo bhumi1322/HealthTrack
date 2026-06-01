@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+
+{% block title %}Caregiver Dashboard - HealthTrack{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1>Caregiver Dashboard</h1>
+        <p class="text-muted">Monitor and manage health information for your dependents</p>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('add_dependent') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-2"></i>Add Dependent
+        </a>
+    </div>
+</div>
+
+{% if dependent_data %}
+<div class="mb-4">
+    <ul class="nav nav-pills" id="dependentTabs" role="tablist">
+        {% for data in dependent_data %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if loop.first %}active{% endif %}" 
+                   id="dependent-{{ data.user.id }}-tab" 
+                   data-bs-toggle="tab" 
+                   data-bs-target="#dependent-{{ data.user.id }}" 
+                   type="button" 
+                   role="tab" 
+                   aria-controls="dependent-{{ data.user.id }}" 
+                   aria-selected="{% if loop.first %}true{% else %}false{% endif %}">
+                {{ data.user.get_full_name() }}
+                <span class="badge bg-info ms-2">{{ data.user.user_type }}</span>
+            </button>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+
+<div class="tab-content" id="dependentTabsContent">
+    {% for data in dependent_data %}
+    <div class="tab-pane fade {% if loop.first %}show active{% endif %}" 
+         id="dependent-{{ data.user.id }}" 
+         role="tabpanel" 
+         aria-labelledby="dependent-{{ data.user.id }}-tab">
+        
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-user me-2"></i>Profile Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <i class="fas fa-user-circle text-primary" style="font-size: 5rem;"></i>
+                            <h4 class="mt-3">{{ data.user.get_full_name() }}</h4>
+                            <p class="text-muted mb-0">{{ data.user.email }}</p>
+                        </div>
+                        
+                        <table class="table">
+                            <tbody>
+                                <tr>
+                                    <th>Age:</th>
+                                    <td>
+                                        {% if data.user.date_of_birth %}
+                                            {{ ((now() - data.user.date_of_birth).days // 365) }} years
+                                        {% else %}
+                                            Not provided
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>User Type:</th>
+                                    <td><span class="badge bg-info">{{ data.user.user_type|title }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Member Since:</th>
+                                    <td>{{ data.user.created_at.strftime('%b %d, %Y') }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <form action="{{ url_for('remove_dependent', dependent_id=data.user.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove {{ data.user.get_full_name() }} as your dependent?');">
+                            <div class="d-grid mt-3">
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="fas fa-user-minus me-2"></i>Remove Dependent
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Health Overview</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="healthOverview-{{ data.user.id }}" height="250"></canvas>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0"><i class="fas fa-bell me-2"></i>Upcoming Reminders</h5>
+                            </div>
+                            <div class="card-body p-0">
+                                {% if data.reminders %}
+                                    <ul class="list-group list-group-flush">
+                                        {% for reminder in data.reminders %}
+                                            <li class="list-group-item">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">{{ reminder.title }}</h6>
+                                                    <small class="text-muted">{{ reminder.scheduled_time.strftime('%b %d, %H:%M') }}</small>
+                                                </div>
+                                                <p class="mb-1 small">{{ reminder.description or 'No description' }}</p>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-tag me-1"></i>{{ reminder.reminder_type }}
+                                                </small>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <div class="text-center py-5">
+                                        <i class="fas fa-bell-slash text-muted mb-3" style="font-size: 2rem;"></i>
+                                        <h6 class="text-muted">No upcoming reminders</h6>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0"><i class="fas fa-running me-2"></i>Recent Activities</h5>
+                            </div>
+                            <div class="card-body p-0">
+                                {% if data.activity_logs %}
+                                    <ul class="list-group list-group-flush">
+                                        {% for log in data.activity_logs %}
+                                            <li class="list-group-item">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">{{ log.activity_type|title }}</h6>
+                                                    <small class="text-muted">{{ log.created_at.strftime('%b %d, %H:%M') }}</small>
+                                                </div>
+                                                {% if log.duration %}
+                                                    <p class="mb-1 small">Duration: {{ log.duration }} minutes</p>
+                                                {% endif %}
+                                                {% if log.notes %}
+                                                    <p class="mb-1 small">{{ log.notes }}</p>
+                                                {% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <div class="text-center py-5">
+                                        <i class="fas fa-running text-muted mb-3" style="font-size: 2rem;"></i>
+                                        <h6 class="text-muted">No activity logs</h6>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Recent Health Logs</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if data.health_logs %}
+                            <div class="table-responsive">
+                                <table class="table table-hover table-striped mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Value</th>
+                                            <th>Unit</th>
+                                            <th>Notes</th>
+                                            <th>Date & Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for log in data.health_logs %}
+                                        <tr>
+                                            <td>{{ log.log_type|title }}</td>
+                                            <td>{{ log.log_value }}</td>
+                                            <td>{{ log.log_unit }}</td>
+                                            <td>{{ log.notes|truncate(30) if log.notes else 'N/A' }}</td>
+                                            <td>{{ log.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <i class="fas fa-clipboard-list text-muted mb-3" style="font-size: 3rem;"></i>
+                                <h5 class="text-muted">No health logs yet</h5>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer text-center">
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('reports') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-file-medical-alt me-2"></i>Generate Report
+                            </a>
+                            <a href="#" class="btn btn-outline-primary">
+                                <i class="fas fa-envelope me-2"></i>Contact
+                            </a>
+                            <a href="#" class="btn btn-outline-primary">
+                                <i class="fas fa-bell me-2"></i>Add Reminder
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users text-muted mb-3" style="font-size: 4rem;"></i>
+                <h4 class="mb-3">No Dependents Added Yet</h4>
+                <p class="mb-4">You haven't added any dependents to your caregiver account. Add a dependent to start monitoring their health.</p>
+                <a href="{{ url_for('add_dependent') }}" class="btn btn-primary">
+                    <i class="fas fa-user-plus me-2"></i>Add Your First Dependent
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% for data in dependent_data %}
+            {% if data.health_logs %}
+                const healthCtx{{ data.user.id }} = document.getElementById('healthOverview-{{ data.user.id }}').getContext('2d');
+                
+                // Organize health log data by type
+                const healthData = {};
+                
+                {% for log in data.health_logs %}
+                    if (!healthData['{{ log.log_type }}']) {
+                        healthData['{{ log.log_type }}'] = {
+                            labels: [],
+                            values: [],
+                            unit: '{{ log.log_unit }}'
+                        };
+                    }
+                    
+                    healthData['{{ log.log_type }}'].labels.push('{{ log.created_at.strftime("%m/%d") }}');
+                    healthData['{{ log.log_type }}'].values.push(parseFloat('{{ log.log_value }}') || 0);
+                {% endfor %}
+                
+                // Get log types for dataset construction
+                const logTypes = Object.keys(healthData);
+                const datasets = [];
+                
+                // Define colors for different metrics
+                const colors = {
+                    temperature: {bg: 'rgba(255, 99, 132, 0.2)', border: 'rgb(255, 99, 132)'},
+                    blood_pressure: {bg: 'rgba(54, 162, 235, 0.2)', border: 'rgb(54, 162, 235)'},
+                    heart_rate: {bg: 'rgba(255, 159, 64, 0.2)', border: 'rgb(255, 159, 64)'},
+                    weight: {bg: 'rgba(75, 192, 192, 0.2)', border: 'rgb(75, 192, 192)'},
+                    glucose: {bg: 'rgba(153, 102, 255, 0.2)', border: 'rgb(153, 102, 255)'},
+                    oxygen: {bg: 'rgba(201, 203, 207, 0.2)', border: 'rgb(201, 203, 207)'},
+                    medication: {bg: 'rgba(255, 205, 86, 0.2)', border: 'rgb(255, 205, 86)'},
+                    default: {bg: 'rgba(13, 110, 253, 0.2)', border: 'rgb(13, 110, 253)'}
+                };
+                
+                // Create dataset for each log type
+                logTypes.forEach(type => {
+                    const color = colors[type] || colors.default;
+                    
+                    datasets.push({
+                        label: `${type.replace('_', ' ').toUpperCase()} (${healthData[type].unit})`,
+                        data: healthData[type].values,
+                        backgroundColor: color.bg,
+                        borderColor: color.border,
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.1
+                    });
+                });
+                
+                // Use the labels from the first dataset (they should all have the same timestamps)
+                const labels = logTypes.length > 0 ? healthData[logTypes[0]].labels : [];
+                
+                // Create the chart
+                new Chart(healthCtx{{ data.user.id }}, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: 'Health Metrics Overview'
+                            }
+                        }
+                    }
+                });
+            {% endif %}
+        {% endfor %}
+    });
+</script>
+{% endblock %}
